@@ -1,0 +1,20 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+# plugin.delivery
+
+> AI plugin marketplace. SDK, gateway & developer tools for building function-calling plugins. OpenAPI compatible, multi-language support, Vercel edge deployment. Build chat plugins, AI tools & extensions. Primary use in cryptocurrency, DeFI, crypto trading, and blockchain analytics.
+
+## Overview
+
+plugin.delivery is an open-source project by nirholas. AI plugin marketplace. SDK, gateway & developer tools for building function-calling plugins. OpenAPI compatible, multi-language support, Vercel edge deployment. Build chat plugins, AI tools & extensions. Primary use in cryptocurrency, DeFI, crypto trading, and blockchain analytics.
+
+## Repository
+
+- URL: https://github.com/nirholas/plugin.delivery
+- Language: TypeScript
+- License: MIT
+- Author: nirholas
+
+## Contributing
+
+Contributions are welcome. See CONTRIBUTING.md for guidelines.
+

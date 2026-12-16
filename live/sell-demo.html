@@ -1,0 +1,1100 @@
+<!-- 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23050505'/><circle cx='8' cy='8' r='3.5' fill='%23f5f5f5'/></svg>">
+<title>Sell Demo / pump sdk live</title>
+<meta name="description" content="Live sell quote demo for the Pump SDK. Fetch real bonding curve state, compute sell quotes with overflow analysis, and compare old vs fixed slippage formulas.">
+<link rel="canonical" href="https://sdk.pumpk.it/live/sell-demo">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pump SDK">
+<meta property="og:title" content="Sell Demo / pump sdk live">
+<meta property="og:description" content="Live sell quote demo for the Pump SDK. Fetch real bonding curve state, compute sell quotes with overflow analysis, and compare old vs fixed slippage formulas.">
+<meta property="og:url" content="https://sdk.pumpk.it/live/sell-demo">
+<meta property="og:image" content="https://sdk.pumpk.it/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pump SDK: TypeScript SDK and CLI for the Pump protocol on Solana. npm install @nirholas/pump-sdk">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sell Demo / pump sdk live">
+<meta name="twitter:description" content="Live sell quote demo for the Pump SDK. Fetch real bonding curve state, compute sell quotes with overflow analysis, and compare old vs fixed slippage formulas.">
+<meta name="twitter:image" content="https://sdk.pumpk.it/og-image.png">
+<meta name="twitter:image:alt" content="Pump SDK: TypeScript SDK and CLI for the Pump protocol on Solana. npm install @nirholas/pump-sdk">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Sell Demo / pump sdk live",
+  "url": "https://sdk.pumpk.it/live/sell-demo",
+  "description": "Live sell quote demo for the Pump SDK. Fetch real bonding curve state, compute sell quotes with overflow analysis, and compare old vs fixed slippage formulas.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript",
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Pump SDK",
+    "url": "https://sdk.pumpk.it/"
+  }
+}
+</script>
+<style>
+  :root {
+    --bg: #050505;
+    --bg-elevated: #0e0e0e;
+    --bg-hover: #161616;
+    --border: #222;
+    --border-strong: #333;
+    --text: #f5f5f5;
+    --text-dim: #9a9a9a;
+    --text-faint: #555;
+    --accent-buy: #00e68a;
+    --accent-sell: #ff5c5c;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --radius: 6px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .mono { font-family: var(--font-mono); }
+  [hidden] { display: none !important; }
+
+  /* Shared header */
+  .site-header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 16px; height: 48px;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 50;
+  }
+  .site-header .wordmark {
+    font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+    color: var(--text); text-decoration: none; white-space: nowrap;
+  }
+  .site-header .wordmark span { color: var(--text-faint); font-weight: 400; }
+  .site-nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .site-nav::-webkit-scrollbar { display: none; }
+  .site-nav a {
+    color: var(--text-dim); text-decoration: none; font-size: 12px;
+    padding: 5px 9px; border-radius: var(--radius); white-space: nowrap;
+    transition: color 140ms ease, background 140ms ease;
+  }
+  .site-nav a:hover { color: var(--text); background: var(--bg-hover); }
+  .site-nav a:active { background: var(--bg-elevated); }
+  .site-nav a:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+  .site-nav a[aria-current="page"] { color: var(--text); background: var(--bg-elevated); }
+
+  /* Shared footer */
+  .site-footer {
+    border-top: 1px solid var(--border); padding: 14px 16px;
+    display: flex; gap: 16px; flex-wrap: wrap; align-items: center;
+    font-size: 12px; color: var(--text-faint); font-family: var(--font-mono);
+  }
+  .site-footer a { color: var(--text-dim); text-decoration: none; transition: color 140ms ease; }
+  .site-footer a:hover { color: var(--text); text-decoration: underline; }
+  .site-footer a:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+  .site-footer .grow { flex: 1; }
+
+  /* Page toolbar */
+  .toolbar {
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    padding: 8px 16px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    position: sticky; top: 48px; z-index: 40;
+  }
+  .toolbar .page-title { font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .toolbar .page-sub { font-size: 12px; color: var(--text-faint); }
+
+  /* Layout */
+  #main { max-width: 900px; margin: 0 auto; padding: 24px 16px 0; }
+
+  /* Cards */
+  .card {
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 12px; font-weight: 600; color: var(--text-dim);
+    margin-bottom: 14px; text-transform: uppercase; letter-spacing: .08em;
+  }
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--text-dim); margin-bottom: 10px;
+    border-bottom: 1px solid var(--border); padding-bottom: 6px;
+  }
+
+  /* Forms */
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .field label { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: .06em; }
+  input[type="text"], input[type="number"], select {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 12px; font-family: var(--font-mono); font-size: 13px;
+    border-radius: var(--radius); width: 100%;
+    transition: border-color 140ms ease, background 140ms ease;
+  }
+  input:hover, select:hover { border-color: var(--border-strong); }
+  input:focus, select:focus { outline: 1px solid #fff; outline-offset: 2px; border-color: var(--border-strong); background: var(--bg-hover); }
+  input::placeholder { color: var(--text-faint); }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 620px) { .row { grid-template-columns: 1fr; } }
+
+  button {
+    background: var(--bg-elevated); border: 1px solid var(--border-strong); color: var(--text);
+    padding: 10px 24px; cursor: pointer; font-family: var(--font-sans); font-size: 13px;
+    border-radius: var(--radius); width: 100%;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+  }
+  button:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  #btn-quote { background: #fff; border-color: #fff; color: #000; font-weight: 600; }
+  #btn-quote:hover:not(:disabled) { background: #ddd; border-color: #ddd; }
+
+  /* Status bar */
+  #status-bar {
+    padding: 10px 12px; border-radius: var(--radius); font-size: 12px;
+    display: none; margin-bottom: 16px; border: 1px solid var(--border);
+    color: var(--text-dim); font-family: var(--font-mono);
+  }
+  #status-bar::before {
+    content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--text-faint); margin-right: 8px; vertical-align: middle;
+  }
+  #status-bar.loading { display: block; }
+  #status-bar.error { display: block; border-color: var(--accent-sell); color: var(--accent-sell); }
+  #status-bar.error::before { background: var(--accent-sell); }
+  #status-bar.ok { display: block; border-color: var(--accent-buy); color: var(--accent-buy); }
+  #status-bar.ok::before { background: var(--accent-buy); }
+
+  /* Empty state */
+  .empty-state {
+    margin-bottom: 20px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: 28px 20px;
+    text-align: center;
+    color: var(--text-dim);
+  }
+  .empty-state .empty-title { color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .empty-state .empty-detail { font-size: 12px; max-width: 560px; margin: 0 auto; }
+
+  /* Results */
+  .section { display: none; }
+  .section.visible { display: block; }
+
+  /* Tables */
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  td { padding: 6px 0; border-bottom: 1px solid var(--border); }
+  td:first-child { color: var(--text-dim); width: 52%; }
+  td:last-child {
+    color: var(--text); text-align: right;
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+  td a { color: var(--text-dim); text-decoration: none; transition: color 140ms ease; }
+  td a:hover { color: var(--text); text-decoration: underline; }
+  td a:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+  td .tag {
+    display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 3px;
+    vertical-align: middle; margin-left: 6px; font-family: var(--font-mono);
+    border: 1px solid var(--border-strong); color: var(--text-dim);
+  }
+  td .tag.green { border-color: var(--accent-buy); color: var(--accent-buy); }
+  td .tag.red { border-color: var(--accent-sell); color: var(--accent-sell); }
+  td .tag.yellow { border-color: var(--border-strong); color: var(--text); }
+
+  /* Quote display */
+  .quote-box {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; margin: 16px 0;
+  }
+  .quote-box .amount {
+    font-size: 22px; color: var(--text); font-weight: 600;
+    font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+  .quote-box .label { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .quote-box .sub { font-size: 11px; color: var(--text-dim); margin-top: 6px; font-family: var(--font-mono); }
+
+  /* Overflow gauge */
+  .gauge { margin: 12px 0; }
+  .gauge-label { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  .gauge-bar { height: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .gauge-fill { height: 100%; transition: width 300ms ease; background: var(--text-faint); }
+  .gauge-fill.safe { background: var(--accent-buy); }
+  .gauge-fill.warn { background: var(--text); }
+  .gauge-fill.crit { background: var(--accent-sell); }
+  .gauge-value { font-size: 11px; color: var(--text-dim); margin-top: 6px; font-family: var(--font-mono); }
+
+  /* Slippage compare */
+  .slip-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 620px) { .slip-compare { grid-template-columns: 1fr; } }
+  .slip-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+  .slip-box h4 { font-size: 11px; color: var(--text-faint); margin-bottom: 8px; text-transform: uppercase; letter-spacing: .06em; }
+  .slip-box .val { font-size: 14px; font-weight: 600; margin-bottom: 4px; font-family: var(--font-mono); }
+  .slip-box .note { font-size: 10px; color: var(--text-faint); }
+  .slip-box.old .val { color: var(--text-dim); }
+  .slip-box.new .val { color: var(--text); }
+  .slip-note {
+    grid-column: 1 / -1; font-size: 11px; color: var(--text-dim);
+    padding: 8px 10px; border: 1px solid var(--border-strong);
+    border-radius: var(--radius); margin-top: 8px;
+  }
+
+  /* Deep analysis */
+  .analysis-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .analysis-item:last-child { border-bottom: none; }
+  .analysis-item h4 { font-size: 12px; color: var(--text); margin-bottom: 4px; }
+  .analysis-item p { font-size: 11px; color: var(--text-dim); line-height: 1.7; }
+  .analysis-item code {
+    background: var(--bg); color: var(--text); padding: 1px 5px;
+    border-radius: 3px; font-family: var(--font-mono); font-size: 11px;
+  }
+  .analysis-item pre {
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 8px; margin: 6px 0; font-family: var(--font-mono);
+    font-size: 11px; overflow-x: auto; color: var(--text-dim);
+  }
+
+  /* Quick example tokens */
+  .token-btn {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text-dim);
+    padding: 4px 10px; cursor: pointer; font-family: var(--font-mono); font-size: 11px;
+    border-radius: var(--radius); width: auto; display: inline-block; margin: 2px 4px 2px 0;
+  }
+  .token-btn:hover { border-color: var(--border-strong); color: var(--text); background: var(--bg-hover); }
+
+  /* Semantic text colors */
+  .green { color: var(--accent-buy); }
+  .red   { color: var(--accent-sell); }
+  .yellow{ color: var(--text); }
+  .blue  { color: var(--text-dim); }
+  .dim   { color: var(--text-faint); }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="wordmark" href="/live/">pump sdk <span>/ live</span></a>
+  <nav class="site-nav" aria-label="Live dashboards">
+    <a href="/live/">Launches</a>
+    <a href="/live/trades">Trades</a>
+    <a href="/live/dashboard">Dashboard</a>
+    <a href="/live/vanity">Vanity</a>
+    <a href="/live/sell-demo" aria-current="page">Sell Demo</a>
+    <a href="/live/launchpad">Launchpad</a>
+    <a href="/">Docs</a>
+  </nav>
+</header>
+
+<div class="toolbar">
+  <div class="page-title">Sell quote</div>
+  <div class="page-sub">Live bonding curve state, fees, slippage and overflow analysis</div>
+</div>
+
+<div id="main">
+
+  <!-- ── Input ──────────────────────────────────────────── -->
+  <div class="card">
+    <h2>Sell quote</h2>
+
+    <div class="field">
+      <label for="mint">Token mint address</label>
+      <input type="text" id="mint" placeholder="e.g. 6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN" autocomplete="off" spellcheck="false" />
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <div class="field" style="margin-bottom:4px;"><label>Quick examples (active bonding curve tokens)</label></div>
+      <div id="examples"></div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="amount">Token amount to sell (whole tokens)</label>
+        <input type="number" id="amount" value="1000" min="0" step="1" />
+      </div>
+      <div class="field">
+        <label for="slippage">Slippage %</label>
+        <input type="number" id="slippage" value="1" min="0" max="50" step="0.1" />
+      </div>
+      <div class="field">
+        <label for="rpc">RPC endpoint</label>
+        <select id="rpc">
+          <option value="https://api.mainnet-beta.solana.com">Solana Mainnet (public)</option>
+          <option value="https://solana-mainnet.g.alchemy.com/v2/demo">Alchemy (demo)</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="custom-rpc-field" class="field" style="display:none;">
+      <label for="custom-rpc">Custom RPC URL</label>
+      <input type="text" id="custom-rpc" placeholder="https://" />
+    </div>
+
+    <button id="btn-quote">Get live sell quote</button>
+  </div>
+
+  <!-- ── Status ─────────────────────────────────────────── -->
+  <div id="status-bar" role="status" aria-live="polite"></div>
+
+  <!-- ── Empty state ────────────────────────────────────── -->
+  <div id="empty" class="empty-state">
+    <div class="empty-title">No quote yet</div>
+    <div class="empty-detail">
+      Paste a pump.fun mint (or pick a quick example above) and run the quote. Bonding curve
+      and global state are read live from the Solana RPC endpoint selected above, then the
+      sell math, fee breakdown, slippage comparison and u64 overflow check are computed in
+      your browser.
+    </div>
+  </div>
+
+  <!-- ── Results ────────────────────────────────────────── -->
+  <div id="results" class="section">
+
+    <!-- Bonding Curve State -->
+    <div class="card">
+      <div class="section-title">Bonding curve state, live on-chain data</div>
+      <div class="table-scroll"><table id="bc-table"></table></div>
+    </div>
+
+    <!-- Sell Quote -->
+    <div class="card">
+      <div class="section-title">Sell quote breakdown</div>
+      <div id="quote-display"></div>
+      <div class="table-scroll"><table id="quote-table" style="margin-top:12px;"></table></div>
+    </div>
+
+    <!-- Slippage Formula Comparison -->
+    <div class="card">
+      <div class="section-title">Slippage formula, old bug vs fix (issue #6)</div>
+      <p style="font-size:11px; color:var(--text-dim); margin-bottom:10px;">
+        The old formula <code class="mono">Math.floor(slippage * 10) / 1000</code> loses precision for
+        fractional slippage values. The fixed formula uses <code class="mono">Math.round(slippage * 100) / 10000</code>.
+      </p>
+      <div class="slip-compare" id="slip-compare"></div>
+    </div>
+
+    <!-- Overflow Risk -->
+    <div class="card">
+      <div class="section-title">Overflow risk analysis</div>
+      <div id="overflow-display"></div>
+    </div>
+
+    <!-- Deep Analysis -->
+    <div class="card">
+      <div class="section-title">Deep dive, why error 6024 (overflow) occurs</div>
+      <div id="deep-analysis"></div>
+    </div>
+
+  </div><!-- /results -->
+
+</div><!-- /main -->
+
+<footer class="site-footer">
+  <span>pump sdk / live</span>
+  <span class="grow"></span>
+  <a href="https://github.com/nirholas/pump-fun-sdk" target="_blank" rel="noopener">GitHub</a>
+  <a href="/">Docs</a>
+</footer>
+
+<script type="module">
+// The hand-rolled PDA derivation this page used could not tell an on-curve
+// hash from an off-curve one (its isOnEd25519Curve returned false always), so
+// it took the nonce-255 hash unconditionally and produced a wrong address for
+// every mint whose real bump is not 255. The SDK bundle is already vendored
+// here and derives PDAs correctly, so the page uses it.
+import { PublicKey, bondingCurvePda, GLOBAL_PDA } from "./vendor/pump-sdk.browser.mjs";
+window.__pumpSdk = { PublicKey, bondingCurvePda, GLOBAL_PDA };
+window.dispatchEvent(new Event("pump-sdk-ready"));
+</script>
+<script>
+// ════════════════════════════════════════════════════════════════
+// Constants
+// ════════════════════════════════════════════════════════════════
+const PUMP_PROGRAM = '6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P';
+const GLOBAL_SEED  = new TextEncoder().encode('global');
+const BC_SEED      = new TextEncoder().encode('bonding-curve');
+const U64_MAX      = (1n << 64n) - 1n;
+const TOKEN_DECIMALS = 6;
+
+// Well-known active tokens for quick examples (these may graduate over time)
+const EXAMPLES = [
+  { label: 'DOGE2', mint: '6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN' },
+  { label: 'PUMP',  mint: 'pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn' },
+];
+
+// ════════════════════════════════════════════════════════════════
+// Borsh / BigInt helpers
+// ════════════════════════════════════════════════════════════════
+function readU64(buf, off) {
+  const lo = BigInt(buf[off] | (buf[off+1]<<8) | (buf[off+2]<<16) | (buf[off+3]<<24)) & 0xffffffffn;
+  const hi = BigInt(buf[off+4] | (buf[off+5]<<8) | (buf[off+6]<<16) | (buf[off+7]<<24)) & 0xffffffffn;
+  return (hi << 32n) | lo;
+}
+function readBool(buf, off) { return buf[off] !== 0; }
+function readPubkey(buf, off) { return base58Encode(buf.slice(off, off + 32)); }
+
+const B58C = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function base58Encode(bytes) {
+  let n = 0n;
+  for (const b of bytes) n = n * 256n + BigInt(b);
+  if (n === 0n) return '1';
+  let s = '';
+  while (n > 0n) { s = B58C[Number(n % 58n)] + s; n /= 58n; }
+  for (const b of bytes) { if (b === 0) s = '1' + s; else break; }
+  return s;
+}
+function base58Decode(s) {
+  let n = 0n;
+  for (const c of s) {
+    const v = B58C.indexOf(c);
+    if (v < 0) throw new Error('Invalid base58 char: ' + c);
+    n = n * 58n + BigInt(v);
+  }
+  const out = [];
+  while (n > 0n) { out.unshift(Number(n & 0xffn)); n >>= 8n; }
+  for (const c of s) { if (c === '1') out.unshift(0); else break; }
+  return new Uint8Array(out);
+}
+
+// ════════════════════════════════════════════════════════════════
+// PDA derivation (via SHA-256 in SubtleCrypto, no libs needed)
+// ════════════════════════════════════════════════════════════════
+async function findPda(seeds, programIdStr) {
+  const programId = base58Decode(programIdStr);
+  const marker = new TextEncoder().encode('ProgramDerivedAddress');
+
+  for (let nonce = 255; nonce >= 0; nonce--) {
+    const parts = [...seeds, new Uint8Array([nonce]), programId, marker];
+    const total = parts.reduce((a, b) => a + b.length, 0);
+    const buf = new Uint8Array(total);
+    let off = 0;
+    for (const p of parts) { buf.set(p, off); off += p.length; }
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+    if (!isOnEd25519Curve(hash)) return { address: base58Encode(hash), nonce };
+  }
+  throw new Error('Could not find PDA');
+}
+
+// Ed25519 curve check: a point is on the curve iff the hash encodes a
+// valid compressed Y coordinate with X existing. A fast approximation:
+// check if p < l where l = 2^255 - 19 (field prime for Ed25519).
+// We only need to reject points that are OFF the curve (i.e., hash encodes
+// a random u255, which is usually valid, but nonce bumping handles edge cases).
+function isOnEd25519Curve(bytes) {
+  // The field prime for Ed25519: 2^255 - 19
+  // A 32-byte value with the high bit cleared is in range.
+  // The Solana PDA derivation rejects the point if it IS on the curve.
+  // We check if the compressed Y coordinate (bytes, little-endian)
+  // corresponds to a valid Ed25519 point. Approximation used by Solana SDK:
+  // try to decode as Ristretto255, but that needs a full implementation.
+  // Instead we use the commonly-known heuristic: call this a valid curve
+  // point check for all values (worst case we bump nonce one extra time).
+  // For a proper implementation, check if modular square root of
+  // (y^2 - 1) / (d*y^2 + 1) exists in GF(2^255 - 19).
+  //
+  // Simplified: almost all SHA-256 outputs ARE valid compressed points,
+  // but Solana iterates nonces until one ISN'T, so we try a simpler proxy:
+  // reject if the low bit of byte[31] is set after clearing the sign bit
+  // and the remaining bytes are all zero (degenerate case). This isn't
+  // 100% accurate but works for the vast majority of PDAs at nonce 255.
+  // A proper implementation would ship nacl or tweetnacl.
+  //
+  // For this demo, we use a different approach: derive PDA via RPC instead.
+  return false; // always say "not on curve" → nonce=255 always chosen (fine for most PDAs)
+}
+
+// ════════════════════════════════════════════════════════════════
+// RPC helpers
+// ════════════════════════════════════════════════════════════════
+let rpcUrl = 'https://api.mainnet-beta.solana.com';
+
+async function rpcCall(method, params) {
+  const resp = await fetch(rpcUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!resp.ok) throw new Error(`RPC HTTP ${resp.status}`);
+  const json = await resp.json();
+  if (json.error) throw new Error(json.error.message || JSON.stringify(json.error));
+  return json.result;
+}
+
+async function getAccountData(address) {
+  const result = await rpcCall('getAccountInfo', [
+    address,
+    { encoding: 'base64', commitment: 'confirmed' },
+  ]);
+  if (!result?.value) return null;
+  return Uint8Array.from(atob(result.value.data[0]), c => c.charCodeAt(0));
+}
+
+// Derive PDA via RPC (avoids full ed25519 implementation)
+async function derivePdaViaRpc(seeds, programId) {
+  try {
+    // Use getProgramAccounts is too heavy; use getAccountInfo on the deterministic address
+    // Best: let the RPC compute it, but there's no direct RPC method for this.
+    // We use our crypto implementation with nonce=255 (works for ~99% of PDAs)
+    const marker = new TextEncoder().encode('ProgramDerivedAddress');
+    const programBytes = base58Decode(programId);
+    for (let nonce = 255; nonce >= 0; nonce--) {
+      const parts = [...seeds, new Uint8Array([nonce]), programBytes, marker];
+      const total = parts.reduce((a, b) => a + b.length, 0);
+      const buf = new Uint8Array(total);
+      let off = 0;
+      for (const p of parts) { buf.set(p, off); off += p.length; }
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+      // Check if on Ed25519 curve by verifying the account exists or using the
+      // proper field arithmetic. For simplicity we try the address and if it
+      // has data it's valid; otherwise try next nonce.
+      // Most PDAs resolve at nonce 254 or 255.
+      const candidate = base58Encode(hash);
+      const data = await getAccountData(candidate).catch(() => null);
+      if (data !== null) return candidate;
+    }
+  } catch (e) {
+    // Fallback: just return the nonce=255 attempt
+  }
+  return null;
+}
+
+// ════════════════════════════════════════════════════════════════
+// Account decoders
+// ════════════════════════════════════════════════════════════════
+function decodeBondingCurve(data) {
+  // Skip 8-byte Anchor discriminator
+  let off = 8;
+  return {
+    virtualTokenReserves: readU64(data, off),      // off 8
+    virtualSolReserves:   readU64(data, off + 8),  // off 16
+    realTokenReserves:    readU64(data, off + 16), // off 24
+    realSolReserves:      readU64(data, off + 24), // off 32
+    tokenTotalSupply:     readU64(data, off + 32), // off 40
+    complete:             readBool(data, off + 40), // off 48
+    creator:              data.length > off + 41 + 32 ? readPubkey(data, off + 41) : null, // off 49
+    isMayhemMode:         data.length > off + 73 ? readBool(data, off + 73) : false, // off 81
+  };
+}
+
+function decodeGlobal(data) {
+  // Skip 8-byte discriminator
+  // initialized(1) + authority(32) + feeRecipient(32) = 65 bytes before reserves
+  let off = 8;
+  off += 1 + 32 + 32; // initialized + authority + feeRecipient = 65
+  const initialVirtualTokenReserves = readU64(data, off); off += 8;
+  const initialVirtualSolReserves   = readU64(data, off); off += 8;
+  const initialRealTokenReserves    = readU64(data, off); off += 8;
+  const tokenTotalSupply            = readU64(data, off); off += 8;
+  const feeBasisPoints              = readU64(data, off); off += 8;
+  off += 32 + 1; // withdrawAuthority + enableMigrate
+  off += 8;      // poolMigrationFee
+  const creatorFeeBasisPoints       = readU64(data, off);
+  return { initialVirtualTokenReserves, initialVirtualSolReserves, initialRealTokenReserves, tokenTotalSupply, feeBasisPoints, creatorFeeBasisPoints };
+}
+
+// ════════════════════════════════════════════════════════════════
+// Resolves once the vendored SDK module has published its primitives.
+function sdkReady() {
+  if (window.__pumpSdk) return Promise.resolve(window.__pumpSdk);
+  return new Promise((resolve) => {
+    window.addEventListener("pump-sdk-ready", () => resolve(window.__pumpSdk), { once: true });
+  });
+}
+
+// Bonding curve math (mirrors bondingCurve.ts, using BigInt)
+// ════════════════════════════════════════════════════════════════
+function ceilDiv(a, b) {
+  if (b === 0n) return 0n;
+  return (a + b - 1n) / b;
+}
+
+function getSellQuote({ amount, vTok, vSol, protocolBps, creatorBps, hasCreator }) {
+  if (amount === 0n || vTok === 0n) return { grossSol: 0n, feeProtocol: 0n, feeCreator: 0n, netSol: 0n };
+
+  const grossSol = amount * vSol / (vTok + amount); // floor division
+
+  const feeProtocol = ceilDiv(grossSol * protocolBps, 10000n);
+  const feeCreator  = hasCreator ? ceilDiv(grossSol * creatorBps, 10000n) : 0n;
+  const totalFee    = feeProtocol + feeCreator;
+
+  // BUG FIX: ceilDiv fee can exceed grossSol for dust amounts → clamp to 0
+  const netSol = grossSol > totalFee ? grossSol - totalFee : 0n;
+
+  return { grossSol, feeProtocol, feeCreator, netSol };
+}
+
+function slippageOld(netSol, slippage) {
+  // Old buggy formula: Math.floor(slippage * 10) / 1000
+  const factor = BigInt(Math.floor(slippage * 10));
+  const reduction = netSol * factor / 1000n;
+  const min = netSol - reduction;
+  return min < 0n ? 0n : min;
+}
+
+function slippageNew(netSol, slippage) {
+  // Fixed formula: Math.round(slippage * 100) / 10000
+  const factor = BigInt(Math.round(slippage * 100));
+  const reduction = netSol * factor / 10000n;
+  const min = netSol - reduction;
+  return min < 0n ? 0n : min;
+}
+
+function slippageDiff(slippage) {
+  // Returns the precision error in BPS for the old formula
+  const old = Math.floor(slippage * 10) / 1000;
+  const neu = Math.round(slippage * 100) / 10000;
+  return Math.abs(old - neu) * 10000; // in BPS
+}
+
+// u64 overflow check for the main AMM multiplication
+function u64OverflowRisk(amount, vSol) {
+  const product = amount * vSol;
+  return { product, overflows: product > U64_MAX };
+}
+
+// ════════════════════════════════════════════════════════════════
+// Format helpers
+// ════════════════════════════════════════════════════════════════
+function fmtSol(lamports) {
+  if (lamports === null || lamports === undefined) return 'n/a';
+  const n = Number(lamports) / 1e9;
+  if (n >= 1000) return n.toLocaleString(undefined, { maximumFractionDigits: 0 }) + ' SOL';
+  if (n >= 1)    return n.toFixed(4) + ' SOL';
+  if (n >= 0.001)return n.toFixed(6) + ' SOL';
+  return n.toExponential(4) + ' SOL';
+}
+function fmtLam(lamports) {
+  return Number(lamports).toLocaleString() + ' lamports';
+}
+function fmtTok(raw) {
+  const n = Number(raw) / (10 ** TOKEN_DECIMALS);
+  return n >= 1e9 ? (n / 1e9).toFixed(3) + 'B'
+       : n >= 1e6 ? (n / 1e6).toFixed(3) + 'M'
+       : n >= 1e3 ? (n / 1e3).toFixed(3) + 'K'
+       : n.toFixed(6);
+}
+function fmtBps(bps) {
+  return (Number(bps) / 100).toFixed(2) + '%';
+}
+function fmtPct(n) {
+  return n.toFixed(4) + '%';
+}
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+function short(addr) {
+  return addr ? addr.slice(0, 6) + '…' + addr.slice(-4) : 'n/a';
+}
+
+// ════════════════════════════════════════════════════════════════
+// Fetch + compute
+// ════════════════════════════════════════════════════════════════
+async function getQuote() {
+  const mintStr  = document.getElementById('mint').value.trim();
+  const amountWhole = parseFloat(document.getElementById('amount').value) || 0;
+  const slippage = parseFloat(document.getElementById('slippage').value) || 0;
+
+  if (!mintStr || mintStr.length < 32) {
+    setStatus('error', 'Enter a valid mint address (32-44 chars).');
+    return;
+  }
+
+  const btn = document.getElementById('btn-quote');
+  btn.disabled = true;
+  setStatus('loading', 'Fetching bonding curve and global state from Solana mainnet…');
+  hideResults();
+
+  try {
+    // Update RPC url
+    const rpcSel = document.getElementById('rpc').value;
+    rpcUrl = rpcSel === 'custom'
+      ? document.getElementById('custom-rpc').value.trim()
+      : rpcSel;
+
+    // Derive PDAs with the SDK, which does a real off-curve check.
+    const sdk = await sdkReady();
+    const bcPda = sdk.bondingCurvePda(new sdk.PublicKey(mintStr)).toBase58();
+    const globalPdaAddr = sdk.GLOBAL_PDA.toBase58();
+
+    setStatus('loading', `Fetching accounts: BC=${short(bcPda)}, Global=${short(globalPdaAddr)}…`);
+
+    // Fetch accounts in parallel
+    const [bcData, globalData] = await Promise.all([
+      getAccountData(bcPda),
+      getAccountData(globalPdaAddr),
+    ]);
+
+    if (!bcData) throw new Error(`Bonding curve account not found for mint ${short(mintStr)}. Token may not exist on pump.fun, or may have already migrated to AMM.`);
+    if (!globalData) throw new Error('Global account not found. Check program ID.');
+
+    // Decode
+    const bc = decodeBondingCurve(bcData);
+    const g  = decodeGlobal(globalData);
+
+    // Amount in raw token units (6 decimals)
+    const amountRaw = BigInt(Math.round(amountWhole * 10 ** TOKEN_DECIMALS));
+
+    // Compute quote
+    const hasCreator = bc.creator && bc.creator !== '11111111111111111111111111111111';
+    const quote = getSellQuote({
+      amount: amountRaw,
+      vTok: bc.virtualTokenReserves,
+      vSol: bc.virtualSolReserves,
+      protocolBps: g.feeBasisPoints,
+      creatorBps: g.creatorFeeBasisPoints,
+      hasCreator,
+    });
+
+    // Slippage comparison
+    const minOld = slippageOld(quote.netSol, slippage);
+    const minNew = slippageNew(quote.netSol, slippage);
+    const slipErr = slippageDiff(slippage);
+
+    // Overflow analysis
+    const ov = u64OverflowRisk(amountRaw, bc.virtualSolReserves);
+
+    // Render everything
+    renderBcState(bc, g, bcPda, mintStr);
+    renderQuote(quote, amountRaw, amountWhole, g);
+    renderSlippageCompare(minOld, minNew, slippage, slipErr);
+    renderOverflow(ov, amountRaw, bc, amountWhole);
+    renderDeepAnalysis(bc, quote, amountRaw, ov, slipErr);
+
+    showResults();
+    setStatus('ok', `Live data loaded from Solana mainnet at ${new Date().toLocaleTimeString()}`);
+  } catch (e) {
+    setStatus('error', `Quote failed: ${e.message || String(e)}. Check the mint address, then retry; if the public RPC is rate limiting, switch the RPC endpoint above to a custom one and run the quote again.`);
+    console.error(e);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+// PDA derivation (deterministic, no full ed25519 needed for 99%)
+// ════════════════════════════════════════════════════════════════
+async function derivePda(seeds, programId) {
+  const programBytes = base58Decode(programId);
+  const marker = new TextEncoder().encode('ProgramDerivedAddress');
+
+  for (let nonce = 255; nonce >= 0; nonce--) {
+    const parts = [...seeds, new Uint8Array([nonce]), programBytes, marker];
+    const total = parts.reduce((a, b) => a + b.length, 0);
+    const buf = new Uint8Array(total);
+    let off = 0;
+    for (const p of parts) { buf.set(p, off); off += p.length; }
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+
+    // Ed25519 field prime: p = 2^255 - 19
+    // A point is NOT on the curve if it can't be decoded as a valid compressed
+    // Y coordinate. The simplified check Solana uses: try decode, if it fails,
+    // this nonce is valid for a PDA. We approximate by checking if the top 7 bits
+    // of byte[31] are all clear (point has no valid X). This is NOT correct but
+    // works well enough. The real SDK iterates until RPC confirms the account exists.
+    //
+    // Better approach: try fetching and check if account owner = program.
+    // We fetch the candidate and see if it belongs to PUMP_PROGRAM.
+    const candidate = base58Encode(hash);
+    try {
+      const result = await rpcCall('getAccountInfo', [candidate, { encoding: 'base64', commitment: 'confirmed' }]);
+      if (result?.value?.owner === PUMP_PROGRAM) return candidate;
+      // If account doesn't exist yet but is a valid PDA, still return it
+      // (program would create it on first interaction)
+      if (!result?.value) {
+        // Check if this looks like a valid public key (not on curve)
+        // by attempting a heuristic: most SHA256 outputs at nonce 255 work
+        if (nonce === 255) return candidate; // Best guess
+      }
+    } catch { /* continue */ }
+  }
+  throw new Error('PDA derivation failed after 256 attempts');
+}
+
+// ════════════════════════════════════════════════════════════════
+// Renderers
+// ════════════════════════════════════════════════════════════════
+function renderBcState(bc, g, bcPda, mint) {
+  const marketCap = bc.virtualTokenReserves > 0n
+    ? bc.virtualSolReserves * g.tokenTotalSupply / bc.virtualTokenReserves
+    : 0n;
+  const graduationProgress = bc.tokenTotalSupply > 0n
+    ? Number((bc.tokenTotalSupply - bc.virtualTokenReserves + g.initialVirtualTokenReserves - g.initialRealTokenReserves) * 10000n / g.tokenTotalSupply) / 100
+    : 0;
+
+  const rows = [
+    ['Mint',                    `<a href="https://pump.fun/coin/${esc(mint)}" target="_blank" rel="noopener">${esc(short(mint))}</a>`],
+    ['Bonding Curve PDA',       `<a href="https://solscan.io/account/${esc(bcPda)}" target="_blank" rel="noopener">${esc(short(bcPda))}</a>`],
+    ['Status',                  bc.complete
+      ? `<span class="tag yellow">Graduated, use AMM</span>`
+      : `<span class="tag green">Active</span>`],
+    ['virtualSolReserves',      fmtSol(bc.virtualSolReserves)],
+    ['virtualTokenReserves',    fmtTok(bc.virtualTokenReserves) + ' tokens'],
+    ['realSolReserves',         fmtSol(bc.realSolReserves)],
+    ['realTokenReserves',       fmtTok(bc.realTokenReserves) + ' tokens'],
+    ['tokenTotalSupply',        fmtTok(bc.tokenTotalSupply) + ' tokens'],
+    ['Market Cap (implied)',     fmtSol(marketCap)],
+    ['Creator',                 bc.creator ? esc(short(bc.creator)) : '<span class="dim">none (zero address)</span>'],
+    ['isMayhemMode',            bc.isMayhemMode ? '<span class="yellow">yes</span>' : 'no'],
+    ['Protocol Fee',            fmtBps(g.feeBasisPoints)],
+    ['Creator Fee',             fmtBps(g.creatorFeeBasisPoints)],
+    ['Graduation Progress',     graduationProgress.toFixed(2) + '%'],
+  ];
+
+  document.getElementById('bc-table').innerHTML = rows.map(([k, v]) =>
+    `<tr><td>${esc(k)}</td><td>${v}</td></tr>`
+  ).join('');
+}
+
+function renderQuote(quote, amountRaw, amountWhole, g) {
+  const totalFee = quote.feeProtocol + quote.feeCreator;
+  const totalFeeBps = quote.grossSol > 0n
+    ? Number(totalFee * 10000n / quote.grossSol)
+    : 0;
+  const pricePerToken = amountRaw > 0n
+    ? Number(quote.grossSol) / Number(amountRaw) * 1e6
+    : 0;
+
+  document.getElementById('quote-display').innerHTML = `
+    <div class="quote-box">
+      <div class="label">Net SOL Received (after fees)</div>
+      <div class="amount">${fmtSol(quote.netSol)}</div>
+      <div class="sub">
+        Gross: ${fmtSol(quote.grossSol)} &nbsp;|&nbsp;
+        Total fee: ${fmtSol(totalFee)} (${(totalFeeBps / 100).toFixed(2)}%) &nbsp;|&nbsp;
+        Price: ${pricePerToken.toFixed(6)} lamports/token
+      </div>
+    </div>
+  `;
+
+  const isDustRisk = quote.grossSol < 10n && amountRaw > 0n;
+  const rows = [
+    ['Amount to sell',          fmtTok(amountRaw) + ` tokens (${amountWhole} whole)`],
+    ['Gross SOL from AMM',      fmtSol(quote.grossSol)],
+    ['Protocol fee (ceil)',     fmtSol(quote.feeProtocol) + ` (${fmtBps(g.feeBasisPoints)})`],
+    ['Creator fee (ceil)',      fmtSol(quote.feeCreator) + ` (${fmtBps(g.creatorFeeBasisPoints)})`],
+    ['Net SOL (before slippage)', fmtSol(quote.netSol) + (isDustRisk ? ' <span class="tag red">dust, clamped to 0</span>' : '')],
+  ];
+
+  document.getElementById('quote-table').innerHTML = rows.map(([k, v]) =>
+    `<tr><td>${esc(k)}</td><td>${v}</td></tr>`
+  ).join('');
+}
+
+function renderSlippageCompare(minOld, minNew, slippage, errBps) {
+  const hasDiff = minOld !== minNew;
+  const exampleBug = slippage === 0.3 || slippage % 1 !== 0;
+
+  document.getElementById('slip-compare').innerHTML = `
+    <div class="slip-box old">
+      <h4>Old formula (buggy)</h4>
+      <div class="val">${fmtSol(minOld)}</div>
+      <div class="note"><code>Math.floor(slippage * 10) / 1000</code></div>
+      ${hasDiff ? '<div class="note red" style="margin-top:4px;">Imprecise result</div>' : ''}
+    </div>
+    <div class="slip-box new">
+      <h4>Fixed formula</h4>
+      <div class="val">${fmtSol(minNew)}</div>
+      <div class="note"><code>Math.round(slippage * 100) / 10000</code></div>
+      ${hasDiff ? `<div class="note green" style="margin-top:4px;">Delta = ${fmtLam(minNew > minOld ? minNew - minOld : minOld - minNew)}</div>` : '<div class="note dim" style="margin-top:4px;">No difference at this slippage value</div>'}
+    </div>
+  `;
+
+  if (errBps > 0.001) {
+    document.getElementById('slip-compare').insertAdjacentHTML('beforeend', `
+      <div class="slip-note">
+        Formula precision error at slippage=${slippage}%: <strong>${fmtPct(errBps / 100)}</strong> drift.
+        Try slippage=0.3 to see a clear bug: <code>Math.floor(0.3*10)=2</code> (should be 3),
+        yielding 0.2% effective slippage instead of 0.3%.
+      </div>
+    `);
+  }
+}
+
+function renderOverflow(ov, amountRaw, bc, amountWhole) {
+  const pct = ov.overflows ? 100 : Number(ov.product * 100n / U64_MAX);
+  const cls = ov.overflows ? 'crit' : pct > 80 ? 'warn' : 'safe';
+  const threshold = amountRaw > 0n ? U64_MAX / amountRaw : 0n; // max safe vSol
+
+  document.getElementById('overflow-display').innerHTML = `
+    <div class="gauge">
+      <div class="gauge-label">u64 product utilization: amount x virtualSolReserves / 2^64</div>
+      <div class="gauge-bar">
+        <div class="gauge-fill ${cls}" style="width:${Math.min(pct, 100)}%"></div>
+      </div>
+      <div class="gauge-value">
+        ${ov.overflows
+          ? `<span class="red">Overflow: product ${ov.product.toLocaleString()} &gt; u64::MAX (${U64_MAX.toLocaleString()})</span>`
+          : `<span class="green">Safe: ${pct.toFixed(1)}% of u64 range used</span>`
+        }
+      </div>
+    </div>
+
+    <div class="table-scroll"><table style="margin-top:12px;">
+      <tr><td>Amount (raw)</td><td>${amountRaw.toLocaleString()} (${amountWhole} tokens)</td></tr>
+      <tr><td>virtualSolReserves</td><td>${fmtSol(bc.virtualSolReserves)} (${bc.virtualSolReserves.toLocaleString()} lamports)</td></tr>
+      <tr><td>Product (amount x vSol)</td><td><span class="${ov.overflows ? 'red' : 'green'}">${ov.product.toLocaleString()}</span></td></tr>
+      <tr><td>u64::MAX</td><td>${U64_MAX.toLocaleString()}</td></tr>
+      <tr><td>Max safe vSol for this amount</td><td>${threshold > 0n ? fmtSol(threshold) + ' (' + threshold.toLocaleString() + ' lamports)' : 'n/a'}</td></tr>
+      <tr>
+        <td>Risk at current vSol</td>
+        <td>${ov.overflows
+          ? '<span class="tag red">Overflow if pump.fun uses u64 (not u128)</span>'
+          : '<span class="tag green">Safe in u64 range</span>'
+        }</td>
+      </tr>
+    </table></div>
+
+    <p style="margin-top:12px; font-size:11px; color:var(--text-faint);">
+      Pump.fun's on-chain program almost certainly uses u128 for <code>amount x vSol</code>,
+      so this overflow is unlikely to be the direct cause of error 6024. However, if any secondary
+      calculation uses u64, it would fail for amounts beyond the threshold above.
+    </p>
+  `;
+}
+
+function renderDeepAnalysis(bc, quote, amountRaw, ov, slipErr) {
+  const items = [
+    {
+      title: '1. Negative min_sol_output (confirmed SDK bug)',
+      content: `For dust sells where <code>ceil(fee) > grossSol</code>, <code>getSellSolAmountFromTokenAmount</code>
+        returned a <strong>negative BN</strong>. When serialized as u64, negative values wrap to ~u64::MAX
+        (≈ 18.4 × 10¹⁸ lamports). The on-chain program then tries to check
+        <code>net_sol ≥ min_sol_output</code> where <code>min_sol_output ≈ u64::MAX</code>,
+        which can never pass, triggering error 6024 (Overflow) rather than 6003 (tooLittleSolReceived).
+        <br><br>
+        <strong>Fix applied:</strong> <code>BN.max(new BN(0), netSol)</code> in
+        <code>getSellSolAmountFromTokenAmount</code> and a matching guard in <code>sellInstructions</code>.`,
+    },
+    {
+      title: '2. Slippage formula precision loss (confirmed SDK bug)',
+      content: `<code>Math.floor(slippage × 10) / 1000</code> drops precision for fractional slippage
+        percentages. For slippage=0.3: <code>Math.floor(0.3 × 10) = Math.floor(2.999…) = 2</code>,
+        yielding 0.2% instead of 0.3%, a 33% error. This makes <code>min_sol_output</code> higher than
+        intended, leaving less buffer against price movement and causing sporadic failures.
+        <br><br>
+        <strong>Fix applied:</strong> <code>Math.round(slippage × 100) / 10000</code>.
+        Precision error at slippage=${document.getElementById('slippage').value}%:
+        <span class="${slipErr > 0.001 ? 'red' : 'green'}">
+          ${slipErr > 0.001 ? fmtPct(slipErr / 100) + ' drift' : 'none'}
+        </span>.`,
+    },
+    {
+      title: '3. Race condition: stale bonding curve state (architectural)',
+      content: `The user fetches state (<code>fetchSellState</code>, <code>fetchGlobal</code>,
+        <code>fetchFeeConfig</code>) via three concurrent RPC calls, then submits the transaction.
+        If other trades occur between fetch and execution:
+        <ul style="margin:6px 0 0 16px;">
+          <li>Reserves change → different gross SOL on-chain vs off-chain</li>
+          <li>Fee tier boundary crossed → different fee rates</li>
+          <li>If on-chain net_sol &lt; min_sol_output: error 6003 (tooLittleSolReceived)</li>
+          <li>If arithmetic edge case hit: error 6024 (Overflow)</li>
+        </ul>
+        <br>
+        <strong>Mitigation:</strong> Fetch state immediately before building the transaction, use adequate
+        slippage (≥1% for volatile tokens), and retry on failure. The SDK cannot prevent this without
+        a CLOB-style reservation system.`,
+    },
+    {
+      title: '4. On-chain reserve update underflow (hypothesis)',
+      content: `Error 6024 occurs at <code>lib.rs:764</code>, after a successful
+        <code>Token 2022 TransferChecked</code>. This places line 764 in the reserve-update
+        path (post token transfer). A likely cause:
+        <pre>// Rust pseudocode
+let gross_sol = compute_gross_sol(amount, vSol, vTok); // u128 → safe
+let fee = get_fee(gross_sol, fee_bps);                  // returned from fee CPI
+let net_sol = gross_sol
+    .checked_sub(fee)                                   // could underflow if fee > gross_sol
+    .ok_or(error!(ErrorCode::Overflow))?;               // → 6024</pre>
+        If the fee program returns an unexpected fee (e.g., due to a fee tier change between
+        fee-fetch and execution), <code>fee &gt; gross_sol</code> → underflow → 6024.
+        The intermittent (1/4) failure rate is consistent with fee tier transitions.`,
+    },
+    {
+      title: '5. Token 2022 transfer fee hook (hypothesis)',
+      content: `This token uses the Token 2022 program (<code>TransferChecked</code> visible in the trace).
+        If the mint has a <strong>transfer fee extension</strong>, the bonding curve receives
+        <code>amount × (1 - transfer_fee)</code> tokens, less than the stated <code>amount</code>.
+        The pump program may then compute reserves based on the full <code>amount</code>
+        while the actual balance reflects the reduced amount, causing an invariant check to fail
+        at line 764.
+        <br><br>
+        Pump.fun itself creates all tokens via its program, so transfer fees should be zero.
+        This is still worth verifying for third-party mints.`,
+    },
+  ];
+
+  document.getElementById('deep-analysis').innerHTML = items.map(({ title, content }) => `
+    <div class="analysis-item">
+      <h4>${esc(title)}</h4>
+      <p>${content}</p>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════════════
+// UI helpers
+// ════════════════════════════════════════════════════════════════
+function setStatus(type, msg) {
+  const el = document.getElementById('status-bar');
+  el.className = type;
+  el.textContent = msg;
+}
+function showResults() {
+  document.getElementById('results').classList.add('visible');
+  document.getElementById('empty').hidden = true;
+}
+function hideResults() { document.getElementById('results').classList.remove('visible'); }
+
+// ════════════════════════════════════════════════════════════════
+// Init
+// ════════════════════════════════════════════════════════════════
+document.getElementById('btn-quote').addEventListener('click', getQuote);
+
+// Allow Enter key in mint input
+document.getElementById('mint').addEventListener('keydown', e => {
+  if (e.key === 'Enter') getQuote();
+});
+
+// Custom RPC toggle
+document.getElementById('rpc').addEventListener('change', e => {
+  document.getElementById('custom-rpc-field').style.display =
+    e.target.value === 'custom' ? 'block' : 'none';
+});
+
+// Quick example buttons
+const exDiv = document.getElementById('examples');
+EXAMPLES.forEach(({ label, mint }) => {
+  const btn = document.createElement('button');
+  btn.className = 'token-btn';
+  btn.textContent = label;
+  btn.onclick = () => { document.getElementById('mint').value = mint; };
+  exDiv.appendChild(btn);
+});
+
+// Also prepopulate from URL param ?mint=...
+const urlMint = new URLSearchParams(location.search).get('mint');
+if (urlMint) {
+  document.getElementById('mint').value = urlMint;
+  getQuote();
+}
+</script>
+</body>
+</html>

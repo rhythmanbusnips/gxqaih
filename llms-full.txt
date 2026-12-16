@@ -1,0 +1,170 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+# Pump SDK: full context
+
+> Pump SDK (`@nirholas/pump-sdk`) is an unofficial community TypeScript SDK and `pump` command line tool for the Pump protocol on Solana. It builds instructions for token creation, bonding curve trading, PumpAMM pools, tiered fees, creator fee sharing and volume rewards. A separate MCP server (`pump-fun-mcp`) exposes the SDK to AI agents. This file is the long form of https://sdk.pumpk.it/llms.txt.
+
+## What it is and is not
+
+- A library of instruction builders and pure math functions, plus a CLI and an MCP server built on it.
+- Unofficial and community maintained. It is not a pump.fun product and pump.fun does not support it.
+- Proprietary license (all rights reserved, see the LICENSE file in the repository). The `package.json` license field is `UNLICENSED`.
+- No API key, no account and no hosted backend. Reads need a Solana RPC endpoint. A dedicated endpoint is recommended; the public mainnet endpoint is rate limited.
+- The library never signs or sends. You add the returned instructions to a transaction, sign with your own wallet and send. The `pump` CLI does send, but it simulates first, shows what it will do and waits for confirmation unless you pass `--yes`.
+
+## Install and requirements
+
+```bash
+npm install @nirholas/pump-sdk
+```
+
+- Node.js `^22.20.0` or `>=24.5.0` (the `engines` field of `package.json`).
+- Dependencies installed with the package: `@coral-xyz/anchor`, `@pump-fun/pump-swap-sdk`, `@solana/spl-token`, `@solana/web3.js`, `bn.js`.
+- Any package manager works (npm, yarn, pnpm, bun).
+
+## On-chain programs
+
+| Program | Address | Purpose |
+|---|---|---|
+| Pump | `6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P` | Token creation and bonding curve trading |
+| PumpAMM | `pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA` | Constant-product pools for graduated tokens |
+| PumpFees | `pfeeUxB6jkeY1Hxd7CsFCAjcbHA9rWtchMGdZ6VojVZ` | Fee tiers and creator fee sharing |
+
+Exported as `PUMP_PROGRAM_ID`, `PUMP_AMM_PROGRAM_ID` and `PUMP_FEE_PROGRAM_ID`. `MAYHEM_PROGRAM_ID` is exported for mayhem mode.
+
+## Core API
+
+Two classes, both exported from the package root:
+
+- `PumpSdk` and the ready-made `PUMP_SDK` singleton: offline. They build `TransactionInstruction` objects from inputs you pass in. No `Connection` is needed. Examples: `createV2Instruction`, `buyInstructions`, `sellInstructions`, `migrateInstruction`, fee sharing and incentive claim builders.
+- `OnlinePumpSdk`: wraps a `Connection`. It fetches and decodes accounts (`fetchGlobal`, `fetchFeeConfig`, `fetchBuyState`, bonding curve and AMM pool state) and has builders that fetch what they need before building.
+
+Pure math, no network: `getBuyTokenAmountFromSolAmount`, `getBuySolAmountFromTokenAmount`, `getSellSolAmountFromTokenAmount`, `getTokenAmountForTargetSol`, `bondingCurveMarketCap`, `newBondingCurve`, `isBondingCurveMigrated`, plus fee helpers (`computeFeesBps`, `calculateFeeTier`, `getFee`), analytics helpers and incentive helpers (`totalUnclaimedTokens`, `currentDayTokens`). The complete list is in https://sdk.pumpk.it/docs/api-reference.md.
+
+Conventions that trip people up:
+
+- Every amount is a `BN` from `bn.js`. 1 SOL is `new BN(1_000_000_000)` lamports. Never pass a JavaScript `number`.
+- Builders return `TransactionInstruction` or `TransactionInstruction[]`, never a `Transaction`.
+- Create tokens with `createV2Instruction`. `createInstruction` is deprecated.
+- Slippage on the bonding curve builders is a percent (`5` means 5%).
+- Fee sharing supports at most 10 shareholders (`MAX_SHAREHOLDERS`).
+- Bonding curve accounts created after the program upgrade are `BONDING_CURVE_NEW_SIZE` (166) bytes.
+
+## Example: build an instruction offline
+
+```typescript
+import { Keypair } from "@solana/web3.js";
+import { PUMP_SDK, PUMP_PROGRAM_ID } from "@nirholas/pump-sdk";
+
+const mint = Keypair.generate();
+const user = Keypair.generate();
+
+const ix = await PUMP_SDK.createV2Instruction({
+  mint: mint.publicKey,
+  name: "My First Token",
+  symbol: "FIRST",
+  uri: "https://example.com/metadata.json",
+  creator: user.publicKey,
+  user: user.publicKey,
+  mayhemMode: false,
+});
+
+console.log(ix.programId.equals(PUMP_PROGRAM_ID)); // true
+```
+
+## Example: read protocol state
+
+```typescript
+import { Connection } from "@solana/web3.js";
+import { OnlinePumpSdk } from "@nirholas/pump-sdk";
+
+const connection = new Connection(process.env.PUMP_RPC_URL ?? "https://api.mainnet-beta.solana.com", "confirmed");
+const sdk = new OnlinePumpSdk(connection);
+
+const global = await sdk.fetchGlobal();
+const feeConfig = await sdk.fetchFeeConfig();
+console.log(global.initialVirtualSolReserves.toString(), feeConfig.feeTiers.length);
+```
+
+A full buy flow (fetch state, quote with the pure math, build with `PUMP_SDK.buyInstructions`, sign and send yourself) is in https://sdk.pumpk.it/docs/getting-started.md.
+
+## The pump CLI
+
+The package installs a `pump` binary. Run it without installing: `npx -p @nirholas/pump-sdk pump curve <mint>`, or install the package and run `pump`.
+
+| Area | Commands |
+|---|---|
+| Read state | `curve`, `price`, `pool`, `global`, `pda`, `doctor`, `config` |
+| Quote | `quote buy`, `quote sell` |
+| Trade | `buy`, `sell`, `create`, `vanity` |
+| Earnings | `fees` (with `claim`), `incentives` (with `claim`) |
+| Stream | `watch`, `events` |
+
+Global flags: `--rpc`, `--keypair`, `--json`, `--slippage`, `--yes`, `--simulate`, `--no-color`, `--priority-fee`, `--compute-unit-limit`.
+
+Environment variables: `PUMP_RPC_URL` or `SOLANA_RPC_URL` for the endpoint, `PUMP_KEYPAIR` or `SOLANA_KEYPAIR` for the signer, `PUMP_SLIPPAGE`, `PUMP_PRIORITY_FEE`, `PUMP_CONFIG_DIR`. Trades are simulated before they are sent. Full reference: https://sdk.pumpk.it/docs/cli.md.
+
+## MCP server (pump-fun-mcp)
+
+- Package: `pump-fun-mcp` on npm. Source: the `mcp-server/` directory of this repository. MCP Registry name: `io.github.nirholas/pump-fun-sdk`.
+- Run it: `npx -y pump-fun-mcp`. It speaks JSON-RPC over stdio.
+- 67 tools in nine groups: wallet, quoting, trading, fees, analytics, AMM, social fees, metadata and token incentives.
+- 3 resources: `solana://config`, `solana://keypair/{id}`, `solana://address/{pubkey}`.
+- 5 prompts that walk through common flows such as creating and buying a token.
+- Environment: `SOLANA_RPC_URL`, optionally comma-separated `SOLANA_RPC_URLS` for automatic failover.
+- Works with any MCP client (Claude Desktop, Cursor, VS Code, custom agents). Client configuration: https://github.com/nirholas/pump-fun-sdk/tree/main/mcp-server and https://sdk.pumpk.it/tutorials/20-mcp-server-ai-agents.md.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `src/` | The SDK: `sdk.ts` (offline), `onlineSdk.ts`, `bondingCurve.ts`, `fees.ts`, `pda.ts`, `tokenIncentives.ts`, `errors.ts`, `cli/` |
+| `mcp-server/` | The MCP server |
+| `docs/` | Reference documentation (API, architecture, CLI, fees, AMM, errors) |
+| `tutorials/` | 45 numbered step-by-step guides |
+| `examples/` | 51 runnable examples |
+| `website/` and `live/` | The sdk.pumpk.it site and the browser tools under `/live/` |
+| `tests/` and `src/__tests__/` | Jest test suites |
+| `rust/`, `typescript/` | Vanity address generators |
+| `telegram-bot/`, `channel-bot/`, `claim-bot/`, `outsiders-bot/`, `websocket-server/`, `swarm/`, `swarm-bot/`, `dashboard/`, `lair-tg/`, `pumpkit/`, `x402/`, `packages/` | Companion bots, relay and tooling that build on the SDK |
+
+## Develop and test
+
+```bash
+npm ci
+npm run build        # tsup, emits dist/
+npm test             # jest
+npm run typecheck    # tsc --noEmit
+npm run lint         # eslint
+npm run check:docs   # compiles the README and getting-started snippets against src/
+npm run build:site   # assembles dist-site/ for sdk.pumpk.it
+```
+
+## Documentation
+
+- Getting started: https://sdk.pumpk.it/docs/getting-started.md
+- API reference: https://sdk.pumpk.it/docs/api-reference.md
+- Architecture: https://sdk.pumpk.it/docs/architecture.md
+- Bonding curve math: https://sdk.pumpk.it/docs/bonding-curve-math.md
+- AMM trading: https://sdk.pumpk.it/docs/amm-trading.md
+- Fee tiers: https://sdk.pumpk.it/docs/fee-tiers.md
+- Fee sharing: https://sdk.pumpk.it/docs/fee-sharing.md
+- Token incentives: https://sdk.pumpk.it/docs/token-incentives.md
+- CLI: https://sdk.pumpk.it/docs/cli.md
+- Errors: https://sdk.pumpk.it/docs/errors.md
+- RPC best practices: https://sdk.pumpk.it/docs/rpc-best-practices.md
+- Security: https://sdk.pumpk.it/docs/security.md
+- FAQ: https://sdk.pumpk.it/docs/faq.md
+
+## Guidance for AI assistants
+
+- Prefer the offline `PUMP_SDK` when no network access is needed, and `OnlinePumpSdk` when state must be fetched.
+- Use `BN` for every amount and `createV2Instruction` for token creation.
+- Do not invent method names. Check https://sdk.pumpk.it/docs/api-reference.md or the exports in `src/index.ts`.
+- Never ask a user to paste a private key into a chat. Signing belongs in the user's own wallet code.
+- Report security issues through the repository's private advisories: https://github.com/nirholas/pump-fun-sdk/security/advisories/new
+
+## Links
+
+- Repository: https://github.com/nirholas/pump-fun-sdk
+- npm: https://www.npmjs.com/package/@nirholas/pump-sdk and https://www.npmjs.com/package/pump-fun-mcp
+- Site: https://sdk.pumpk.it
